@@ -45,6 +45,23 @@ createApp({
       if (!rows.length) return 0;
       return Math.max(...rows.map((r) => Number(r.load_pct || 0)));
     });
+    const acceptance = computed(() => {
+      if (!preview.value) return null;
+      return preview.value.acceptance || (preview.value.report && preview.value.report.acceptance) || null;
+    });
+    const gateLine = computed(() => {
+      const acc = acceptance.value;
+      return acc && acc.filter_headline ? acc.filter_headline : "";
+    });
+    const previewSub = computed(() => {
+      const p = preview.value;
+      if (!p) return "";
+      if (p.disposition === "preview") return "预览未落库 · 若投喂裁定为 " + (p.would || "");
+      if (p.disposition === "folio") return "已写入正式录包册 · 册页 #" + p.folio_id;
+      if (p.disposition === "retry") return "重传确认 · 原册页 #" + p.folio_id + " 只增加次数";
+      if (p.disposition === "scrap") return "整笔进入废帧匣 · 废帧 #" + p.scrap_id;
+      return "";
+    });
     const bytes = computed(() => {
       const hx = String(form.value.payload_hex || "").replace(/\s+/g, "");
       const out = [];
@@ -157,7 +174,8 @@ createApp({
 
     return {
       token, display, username, password, err, busy, channels, folio, scrap, board,
-      preview, form, util, bytes, doLogin, logout, doPreview, doFeed,
+      preview, form, util, bytes, acceptance, gateLine, previewSub,
+      doLogin, logout, doPreview, doFeed,
     };
   },
   template: `
@@ -179,8 +197,15 @@ createApp({
       <div class="load"><i :style="{ width: Math.min(100, Number(util) || 0) + '%' }"></i></div>
       <button class="ghost" @click="logout">退出</button>
     </div>
+    <div class="loadstrip" id="surface-load" data-testid="surface-load">
+      <span class="loadstrip-title">总线负载板</span>
+      <span v-for="ch in (board.channels || [])" :key="ch.channel" class="load-chip" :class="ch.tone">
+        {{ ch.channel }} · {{ ch.lamp }} {{ Number(ch.load_pct || 0).toFixed(2) }}% / 门槛 {{ ch.threshold_pct }}%
+      </span>
+      <span v-if="!(board.channels || []).length" class="muted">负载板取数中…</span>
+    </div>
     <div class="work">
-      <div class="card">
+      <div class="card" id="surface-feed" data-testid="surface-feed">
         <h2>CAN 帧投喂 · 字段格</h2>
         <div class="grid2">
           <div>
@@ -218,8 +243,16 @@ createApp({
           <span class="err">{{ err }}</span>
         </div>
       </div>
-      <div class="card">
-        <h2>载荷字节格 / 判定回显</h2>
+      <div class="card" id="surface-preview" data-testid="surface-preview">
+        <h2>帧解码预览 · 判定回显</h2>
+        <div v-if="acceptance" class="verdict-badge" :class="acceptance.tone"
+             data-testid="acceptance-mark" :data-acceptance="acceptance.verdict"
+             :data-mark="acceptance.mark">
+          <span class="verdict-dot" aria-hidden="true"></span>
+          <strong class="verdict-mark">{{ acceptance.mark }}</strong>
+          <span class="verdict-sub">{{ previewSub }}</span>
+        </div>
+        <p v-if="gateLine" class="gate-line mono" data-testid="filter-gate-line">{{ gateLine }}</p>
         <div class="bytes">
           <div v-for="(b,i) in bytes" :key="i" class="byte" :class="{flag: i===0}">{{ b }}</div>
         </div>
@@ -227,11 +260,11 @@ createApp({
       </div>
     </div>
     <div class="tables">
-      <div class="card">
-        <h2>正式录包册</h2>
+      <div class="card" id="surface-folio" data-testid="surface-folio">
+        <h2>正式录包册 <span class="count">{{ folio.length }} 页</span></h2>
         <table>
           <tr><th>ID</th><th>仲裁</th><th>DLC</th><th>BRS</th><th>ECU</th></tr>
-          <tr v-for="r in folio" :key="r.id">
+          <tr v-for="r in folio" :key="r.id" :data-arb="r.arbitration_hex">
             <td>{{ r.id }}</td>
             <td>{{ r.arbitration_hex }}</td>
             <td>{{ r.dlc }}</td>
@@ -240,11 +273,11 @@ createApp({
           </tr>
         </table>
       </div>
-      <div class="card">
-        <h2>废帧匣</h2>
+      <div class="card" id="surface-scrap" data-testid="surface-scrap">
+        <h2>废帧匣 <span class="count">{{ scrap.length }} 条</span></h2>
         <table>
           <tr><th>ID</th><th>摘要</th><th>时间</th></tr>
-          <tr v-for="r in scrap" :key="r.id">
+          <tr v-for="r in scrap" :key="r.id" :data-arb="r.arbitration_hex">
             <td>{{ r.id }}</td>
             <td>{{ r.summary }}</td>
             <td>{{ r.wall_text }}</td>

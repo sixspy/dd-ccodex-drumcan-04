@@ -35,3 +35,11 @@ python scripts/count_loc.py
 ## 技术栈
 
 FastAPI、Vue 3、SQLite。单服务容器，端口 15311。
+
+## drumcan-04 仲裁过滤漏放（甲路径定稿）
+
+DC-FLT-04 的低位缝隙邻接标识（如 CAN_A `1A1` 对照原掩码 `1A0/7FF`）按原掩码必须拒收：
+正式册零净增、废帧匣留可读拒收记录、解码预览亮红色“掩码拒收”接纳标；并发双路与拒写压测均通过。
+口径、改动与实测证据见 [`docs/drumcan-04-甲路径口径.md`](docs/drumcan-04-甲路径口径.md)，
+回归用例见 `tests/test_cut_04_filter_leak.py`（`pytest -q` 共 27 项）。
+另有五工位页面入口 `http://127.0.0.1:15311/pages`（帧投喂/解码预览/正式录包册/废帧匣/总线负载）。

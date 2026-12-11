@@ -138,10 +138,12 @@ CREATE TABLE IF NOT EXISTS seq_cursor (
 
 
 def connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(str(db_path()), isolation_level=None, check_same_thread=False)
+    conn = sqlite3.connect(str(db_path()), isolation_level=None, check_same_thread=False, timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    # 并发投喂/拒写压测下，写事务串行排队时等待而不是立刻 database is locked。
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 

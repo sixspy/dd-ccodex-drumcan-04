@@ -74,6 +74,12 @@ window.DrumPages.PreviewPage = {
       <div v-if="report" class="grid-2" style="margin-top:14px">
         <article class="card">
           <h3>处置</h3>
+          <div v-if="report.acceptance" class="accept-mark" :class="report.acceptance.tone"
+               data-testid="acceptance-mark" :data-acceptance="report.acceptance.verdict">
+            <span class="accept-dot"></span>
+            <strong>{{ report.acceptance.mark }}</strong>
+          </div>
+          <p v-if="report.filter_gate" class="mono gate-detail">{{ report.filter_gate.headline }}</p>
           <p>若落库将是 {{ would }} 。原因 {{ report.reasons.length ? report.reasons.map(item => item.text).join("；") : "没有" }}</p>
           <p>干净：{{ report.clean ? "是" : "否" }}　电控：{{ report.ecu_name || "未填" }}</p>
         </article>

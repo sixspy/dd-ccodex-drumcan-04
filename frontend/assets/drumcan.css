@@ -394,3 +394,16 @@ th { color: var(--dim); font-weight: 600; }
   .bus::before { display: none; }
   label { grid-template-columns: 1fr; }
 }
+
+/* drumcan-04：解码预览的接纳标必须与过滤裁定同色同口径 */
+.accept-mark {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 9px 12px; border-radius: 8px; border: 1px solid; margin-bottom: 10px;
+  font-size: 14px;
+}
+.accept-mark.ok { border-color: var(--signal-dim); background: rgba(61, 220, 132, .1); color: #b8f5d4; }
+.accept-mark.bad { border-color: rgba(225, 90, 74, .7); background: rgba(225, 90, 74, .12); color: #f3b4aa; }
+.accept-dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto; }
+.accept-mark.ok .accept-dot { background: var(--signal); box-shadow: 0 0 8px var(--signal); }
+.accept-mark.bad .accept-dot { background: var(--oxide); box-shadow: 0 0 8px var(--oxide); }
+.gate-detail { font-size: 12px; line-height: 1.6; color: var(--dim); border-left: 3px solid var(--graphite-3); padding-left: 8px; }

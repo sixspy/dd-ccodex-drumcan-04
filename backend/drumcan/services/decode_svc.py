@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from drumcan.canfd.arbitration import acceptance_hits, split_identifier, width_ok
+from drumcan.canfd.arbitration import split_identifier, width_ok
 from drumcan.canfd.bits import parse_hex_bytes, parse_hex_int
 from drumcan.canfd.brs import describe as describe_brs
 from drumcan.canfd.brs import normalize_bit, rate_agrees
@@ -14,6 +14,7 @@ from drumcan.canfd.dlc import describe as describe_dlc
 from drumcan.canfd.dlc import length_for_dlc
 from drumcan.canfd.esi import esi_against_registry, esi_meaning
 from drumcan.canfd.explain import hints_for
+from drumcan.canfd.filter_gate import evaluate_filters
 from drumcan.canfd.layout import build_fields
 from drumcan.canfd.reasons import pack
 from drumcan.canfd.remote_frame import verdict as remote_verdict
@@ -145,9 +146,13 @@ def judge(conn, body: dict) -> dict:
         bag.extend(timing_view["problems"])
 
     filters = list_filters(conn, channel_name) if channel else []
-    hits = acceptance_hits(arb_id, extended, filters) if arb_id is not None else []
-    if channel and arb_id is not None and not hits:
-        bag.add("filter_miss")
+    # drumcan-04 甲路径：正式裁定只走 filter_gate 的原掩码严格比对，
+    # 绝不使用 cut_04 那个挖空低四位的放宽对照掩码。
+    gate = evaluate_filters(arb_id, extended, filters)
+    hits = gate["hits"]
+    if channel and arb_id is not None and not gate["accepted"]:
+        for code in gate["reason_codes"]:
+            bag.add(code)
 
     ecu = find_ecu(conn, channel_name, arb_id, extended) if channel and arb_id is not None else None
     ecu_name = str(body.get("ecu_name") or "").strip()
@@ -267,6 +272,17 @@ def judge(conn, body: dict) -> dict:
         "registered": ecu is not None,
         "filter_value": int(first_filter["id_value"]) if first_filter else None,
         "filter_mask": int(first_filter["id_mask"]) if first_filter else None,
+        # 切口 4 旁观面需要看到本通道全部原掩码，才能对每条低位邻接样本
+        # 给出对应的 strict/放宽对照，而不是只看第一张过滤表。
+        "filters": [
+            {
+                "id_value": int(item["id_value"]),
+                "id_mask": int(item["id_mask"]),
+                "extended": bool(item["extended"]),
+                "label": item.get("label") or "",
+            }
+            for item in filters
+        ],
         "raw_dyn_bits": raw_bits,
         "unstuffed": unstuffed,
         "unstuffed_len": len(unstuffed) if unstuffed else None,
@@ -293,6 +309,49 @@ def judge(conn, body: dict) -> dict:
         disposition = "retry"
         clean = bool(retry_folio["clean"])
 
+    # 三面共用的接纳标：过滤面裁定 + 最终处置必须同口径，
+    # 解码预览据此点亮，绝不能给掩码拒收标识亮合规接纳。
+    if disposition == "folio":
+        acceptance = {
+            "verdict": "accepted",
+            "tone": "ok",
+            "mark": "合规接纳 · 可入正式录包册",
+            "disposition": disposition,
+            "filter_decision": gate["decision"],
+            "filter_headline": gate["headline"],
+            "blocking_codes": bag.codes(),
+        }
+    elif disposition == "retry":
+        acceptance = {
+            "verdict": "accepted",
+            "tone": "ok",
+            "mark": "合规接纳 · 重传只增次数不覆盖原册",
+            "disposition": disposition,
+            "filter_decision": gate["decision"],
+            "filter_headline": gate["headline"],
+            "blocking_codes": bag.codes(),
+        }
+    elif arb_id is not None and not gate["accepted"]:
+        acceptance = {
+            "verdict": "rejected",
+            "tone": "bad",
+            "mark": "掩码拒收 · 禁入正式录包册",
+            "disposition": disposition,
+            "filter_decision": gate["decision"],
+            "filter_headline": gate["headline"],
+            "blocking_codes": bag.codes(),
+        }
+    else:
+        acceptance = {
+            "verdict": "rejected",
+            "tone": "bad",
+            "mark": "判定拒收 · 整笔入废帧匣",
+            "disposition": disposition,
+            "filter_decision": gate["decision"],
+            "filter_headline": gate["headline"],
+            "blocking_codes": bag.codes(),
+        }
+
     idem = ""
     if arb_id is not None and sequence is not None and dlc_code is not None and payload is not None:
         idem = f"{channel_name}|{arb_id}|{1 if extended else 0}|{sequence}|{payload_text}|{dlc_code}"
@@ -315,6 +374,8 @@ def judge(conn, body: dict) -> dict:
         "timing": timing_view,
         "wire": wire,
         "filter_hits": [hit["label"] for hit in hits],
+        "filter_gate": gate,
+        "acceptance": acceptance,
         "ecu_name": ecu_name,
         "sequence": {
             "value": sequence,

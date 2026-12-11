@@ -32,6 +32,7 @@ window.DrumPages.FeedPage = {
       ladder: [],
       banner: "",
       bad: false,
+      acceptance: null,
       busy: false,
     };
   },
@@ -101,12 +102,15 @@ window.DrumPages.FeedPage = {
     },
     async submit() {
       this.busy = true;
+      this.banner = "";
+      this.acceptance = null;
       const result = await window.DrumApi("/api/feed", {
         method: "POST",
         body: JSON.stringify(this.body()),
       }, this.token);
       this.busy = false;
       const data = result.data || {};
+      this.acceptance = data.acceptance || (data.report && data.report.acceptance) || null;
       this.bad = data.disposition === "scrap" || result.status !== 200;
       if (result.status !== 200) {
         this.banner = data.message || "投喂被拒绝";
@@ -165,6 +169,11 @@ window.DrumPages.FeedPage = {
           <button class="line" type="button" @click="toPreview">先看解码</button>
         </div>
         <p v-if="banner" class="banner" :class="{ bad: bad }">{{ banner }}</p>
+        <div v-if="acceptance" class="accept-mark" :class="acceptance.tone"
+             data-testid="feed-acceptance-mark" :data-acceptance="acceptance.verdict">
+          <span class="accept-dot"></span>
+          <strong>{{ acceptance.mark }}</strong>
+        </div>
       </form>
       <aside class="side">
         <h2>本通道登记</h2>

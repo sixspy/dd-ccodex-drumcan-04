@@ -32,7 +32,7 @@ body {
 .ghost {
   background: transparent; color: var(--text); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer;
 }
-.bench { min-height: 100vh; display: grid; grid-template-rows: 52px 1fr 240px; }
+.bench { min-height: 100vh; display: grid; grid-template-rows: 52px auto 1fr 260px; }
 .bar {
   display: flex; gap: 14px; align-items: center; padding: 0 14px;
   border-bottom: 1px solid var(--line); background: #121812;
@@ -65,3 +65,44 @@ th, td { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; }
 .err { color: var(--danger); } .ok { color: var(--ok); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 pre.dump { white-space: pre-wrap; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+/* drumcan-04：总线负载条 + 三面同口径接纳标 */
+.loadstrip {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  padding: 8px 14px; border-bottom: 1px solid var(--line); background: #101610;
+}
+.loadstrip-title { font-size: 12px; color: var(--steel); font-weight: 700; letter-spacing: .08em; margin-right: 4px; }
+.load-chip {
+  font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: #0c100c; color: var(--text); white-space: nowrap;
+}
+.load-chip.calm { border-color: rgba(122, 184, 122, .55); color: var(--ok); }
+.load-chip.watch { border-color: rgba(214, 178, 92, .6); color: #d6b25c; }
+.load-chip.alarm { border-color: rgba(212, 116, 92, .7); color: var(--danger); font-weight: 700; }
+.muted { color: var(--muted); font-size: 12px; }
+.card h2 .count { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+
+.verdict-badge {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 6px 0 10px; padding: 10px 12px; border-radius: 6px; border: 1px solid;
+  font-size: 14px;
+}
+.verdict-badge.ok { border-color: rgba(122, 184, 122, .65); background: rgba(122, 184, 122, .12); color: #bfe6bf; }
+.verdict-badge.bad { border-color: rgba(212, 116, 92, .75); background: rgba(212, 116, 92, .14); color: #f0b3a3; }
+.verdict-badge .verdict-dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; }
+.verdict-badge.ok .verdict-dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.verdict-badge.bad .verdict-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+.verdict-mark { font-size: 15px; letter-spacing: .04em; }
+.verdict-sub { font-size: 12px; color: var(--muted); }
+.gate-line {
+  margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid var(--steel);
+  background: #0c100c; color: #b9c9b9; font-size: 12px; line-height: 1.5;
+}
+.verdict-badge.bad + .gate-line { border-left-color: var(--danger); }
+
+@media (max-width: 1100px) {
+  .bench { grid-template-rows: 52px auto auto auto; }
+  .work, .tables { grid-template-columns: 1fr; }
+  .tables { grid-template-columns: 1fr; }
+  .card { max-height: none; }
+}

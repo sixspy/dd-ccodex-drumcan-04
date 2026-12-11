@@ -25,6 +25,7 @@ REASON_TEXT: dict[str, str] = {
     "esi_contradict": "错误状态指示与电控登记的故障界定不一致",
     "node_busoff": "节点已脱离总线仍试图入册",
     "filter_miss": "仲裁标识未通过本通道过滤",
+    "filter_mask_reject": "验收掩码按原掩码严格裁定拒收，低位缝隙的邻近标识不予放行",
     "ext_unreg": "扩展标识尚未在电控登记册",
     "std_unreg": "标准标识尚未在电控登记册",
     "dual_ecu": "同一仲裁标识被另一台电控认领",

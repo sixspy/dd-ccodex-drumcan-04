@@ -44,12 +44,19 @@ def create_app() -> FastAPI:
         app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
 
     index = front / "index.html"
+    pages = front / "pages.html"
 
     @app.get("/")
     def home():
         if not index.is_file():
             return JSONResponse({"ok": False, "message": "页面尚未放好"}, status_code=500)
         return FileResponse(str(index))
+
+    @app.get("/pages")
+    def pages_console():
+        if not pages.is_file():
+            return JSONResponse({"ok": False, "message": "五工位页面尚未放好"}, status_code=500)
+        return FileResponse(str(pages))
 
     return app
 
